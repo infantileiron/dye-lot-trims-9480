@@ -68,4 +68,11 @@ def publish(db, actor, body):
         raise Conflict("Draft failed requested release checks", details={
             "matched": report["matched"], "total": report["total"], "failures": failures,
         })
-    return releases.publish(db, revision, body["expected_generation"], actor.name)
+    release = releases.publish(db, revision, body["expected_generation"], actor.name)
+    if examples is None:
+        return release
+    # The release sheet counts the physical garments, and records which sign-off place
+    # was adopted for each garment that carried more than one valid sheet.
+    return {**release, "matched": report["matched"], "total": report["total"],
+            "garments": [{key: case[key] for key in ("tag", "source", "signoff") if key in case}
+                         for case in report["cases"] if case["pass"]]}
